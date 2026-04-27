@@ -1,0 +1,52 @@
+[
+  {
+    "id": "prd-001",
+    "name": "Blue Band Margarine 500g",
+    "barcode": "620100100001",
+    "price": 4500,
+    "stock_quantity": 50,
+    "category": "Grocery",
+    "updated_at": "2026-04-01T00:00:00.000Z",
+    "is_deleted": 0
+  },
+  {
+    "id": "prd-002",
+    "name": "Azam Wheat Flour 1kg",
+    "barcode": "620100100002",
+    "price": 2800,
+    "stock_quantity": 80,
+    "category": "Grocery",
+    "updated_at": "2026-04-01T00:00:00.000Z",
+    "is_deleted": 0
+  },
+  {
+    "id": "prd-003",
+    "name": "UHT Milk 500ml",
+    "barcode": "620100100003",
+    "price": 2200,
+    "stock_quantity": 65,
+    "category": "Dairy",
+    "updated_at": "2026-04-01T00:00:00.000Z",
+    "is_deleted": 0
+  },
+  {
+    "id": "prd-004",
+    "name": "Coca-Cola 350ml",
+    "barcode": "620100100004",
+    "price": 1200,
+    "stock_quantity": 120,
+    "category": "Beverages",
+    "updated_at": "2026-04-01T00:00:00.000Z",
+    "is_deleted": 0
+  },
+  {
+    "id": "prd-005",
+    "name": "Sunlight Soap Bar",
+    "barcode": "620100100005",
+    "price": 1800,
+    "stock_quantity": 40,
+    "category": "Household",
+    "updated_at": "2026-04-01T00:00:00.000Z",
+    "is_deleted": 0
+  }
+]

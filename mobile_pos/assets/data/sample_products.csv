@@ -1,0 +1,6 @@
+id,name,barcode,price,stock_quantity,category,updated_at
+prd-001,Blue Band Margarine 500g,620100100001,4500,50,Grocery,2026-04-01T00:00:00.000Z
+prd-002,Azam Wheat Flour 1kg,620100100002,2800,80,Grocery,2026-04-01T00:00:00.000Z
+prd-003,UHT Milk 500ml,620100100003,2200,65,Dairy,2026-04-01T00:00:00.000Z
+prd-004,Coca-Cola 350ml,620100100004,1200,120,Beverages,2026-04-01T00:00:00.000Z
+prd-005,Sunlight Soap Bar,620100100005,1800,40,Household,2026-04-01T00:00:00.000Z
