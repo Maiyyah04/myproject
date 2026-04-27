@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 class AppConstants {
   static const String appName = 'Lulu Supermarket POS';
   static const String supermarketName = 'Lulu Supermarket';
@@ -9,5 +11,20 @@ class AppConstants {
   static const String supermarketSlogan = 'Quality goods, friendly prices';
   static const double defaultTaxRate = 0.18;
   static const String currency = 'TZS';
-  static const String syncBaseUrl = 'http://10.0.2.2:4000';
+
+  static String get apiBaseUrl {
+    const configured = String.fromEnvironment('POS_API_BASE_URL', defaultValue: '');
+    if (configured.isNotEmpty) {
+      return configured;
+    }
+    if (kIsWeb) {
+      return 'http://127.0.0.1:8000/api';
+    }
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.android:
+        return 'http://10.0.2.2:8000/api';
+      default:
+        return 'http://127.0.0.1:8000/api';
+    }
+  }
 }

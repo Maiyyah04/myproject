@@ -44,19 +44,28 @@ class SyncController extends StateNotifier<SyncState> {
       return;
     }
 
-    final sales = await _salesRepository.unsyncedSales();
-    if (sales.isNotEmpty) {
-      await _apiService.pushSales(sales);
-      await _salesRepository.markSalesSynced(sales.map((sale) => sale.id).toList());
+    try {
+      final sales = await _salesRepository.unsyncedSales();
+      if (sales.isNotEmpty) {
+        await _apiService.pushSales(sales);
+        await _salesRepository.markSalesSynced(sales.map((sale) => sale.id).toList());
+      }
+
+      final products = await _apiService.pullProducts();
+      await _productRepository.replaceAll(products);
+
+      final localSettings = await _settingsRepository.load();
+      final remoteSettings = await _apiService.pullSettings();
+      await _settingsRepository.save(
+        (remoteSettings ?? localSettings).copyWith(
+          bluetoothPrinterName: localSettings.bluetoothPrinterName,
+          darkMode: localSettings.darkMode,
+          lastSyncAt: DateTime.now().toIso8601String(),
+        ),
+      );
+      state = state.copyWith(running: false, message: 'Sync complete');
+    } catch (error) {
+      state = state.copyWith(running: false, message: 'Sync failed');
     }
-
-    final products = await _apiService.pullProducts();
-    await _productRepository.replaceAll(products);
-
-    final settings = await _settingsRepository.load();
-    await _settingsRepository.save(
-      settings.copyWith(lastSyncAt: DateTime.now().toIso8601String()),
-    );
-    state = state.copyWith(running: false, message: 'Sync complete');
   }
 }

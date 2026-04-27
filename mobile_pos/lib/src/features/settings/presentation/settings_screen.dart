@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:blue_thermal_printer/blue_thermal_printer.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/constants/app_constants.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -87,6 +88,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   children: <Widget>[
                     Text('Backup & Sync', style: Theme.of(context).textTheme.titleLarge),
                     const SizedBox(height: 16),
+                    SelectableText(
+                      'Backend API: ${AppConstants.apiBaseUrl}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    const SizedBox(height: 12),
                     FutureBuilder<List<BluetoothDevice>>(
                       future: ref.read(receiptServiceProvider).bondedDevices,
                       builder: (context, printerSnapshot) {

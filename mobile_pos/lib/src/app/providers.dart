@@ -22,7 +22,10 @@ final receiptServiceProvider = Provider<ReceiptService>((ref) => ReceiptService(
 final syncApiServiceProvider = Provider<SyncApiService>((ref) => SyncApiService());
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  return AuthRepository(ref.watch(databaseServiceProvider));
+  return AuthRepository(
+    ref.watch(databaseServiceProvider),
+    ref.watch(syncApiServiceProvider),
+  );
 });
 
 final productRepositoryProvider = Provider<ProductRepository>((ref) {
