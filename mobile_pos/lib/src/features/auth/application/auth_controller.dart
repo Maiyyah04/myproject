@@ -35,14 +35,23 @@ class AuthController extends StateNotifier<AuthState> {
 
   final AuthRepository _authRepository;
 
-  Future<void> login(String pin) async {
+  Future<void> login(String username, String password) async {
     state = state.copyWith(loading: true, clearError: true);
-    final user = await _authRepository.login(pin);
-    if (user == null) {
-      state = state.copyWith(loading: false, errorMessage: 'Invalid PIN');
-      return;
+    try {
+      final user = await _authRepository.login(username, password);
+      if (user == null) {
+        state = state.copyWith(loading: false, errorMessage: 'Invalid credentials');
+        return;
+      }
+      state = AuthState(user: user, loading: false);
+    } on AuthFailure catch (error) {
+      state = state.copyWith(loading: false, errorMessage: error.message);
+    } catch (_) {
+      state = state.copyWith(
+        loading: false,
+        errorMessage: 'Unable to contact backend server.',
+      );
     }
-    state = AuthState(user: user, loading: false);
   }
 
   void logout() {

@@ -2,11 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
-import '../../../data/repositories/sales_repository.dart';
-
-final reportControllerProvider = FutureProvider<DailySalesReport>((ref) async {
-  return ref.watch(salesRepositoryProvider).loadTodayReport();
-});
+import '../../../app/providers.dart';
 
 class ReportsScreen extends ConsumerWidget {
   const ReportsScreen({super.key});
@@ -23,9 +19,10 @@ class ReportsScreen extends ConsumerWidget {
               spacing: 16,
               runSpacing: 16,
               children: <Widget>[
-                _MetricCard(label: 'Revenue', value: data.totalRevenue.toStringAsFixed(0)),
+                _MetricCard(label: 'Subtotal (Items)', value: data.totalSubtotal.toStringAsFixed(0)),
+                _MetricCard(label: 'Tax Collected', value: data.totalTax.toStringAsFixed(0)),
+                _MetricCard(label: 'Total Revenue', value: data.totalRevenue.toStringAsFixed(0)),
                 _MetricCard(label: 'Transactions', value: data.totalTransactions.toString()),
-                _MetricCard(label: 'Top Products', value: data.topProducts.length.toString()),
               ],
             ),
             const SizedBox(height: 24),

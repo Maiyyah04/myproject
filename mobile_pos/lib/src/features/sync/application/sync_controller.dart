@@ -51,8 +51,15 @@ class SyncController extends StateNotifier<SyncState> {
         await _salesRepository.markSalesSynced(sales.map((sale) => sale.id).toList());
       }
 
+      final productsToPush = await _productRepository.getProducts();
+      for (final product in productsToPush) {
+        try {
+          await _apiService.upsertProduct(product);
+        } catch (_) {}
+      }
+
       final products = await _apiService.pullProducts();
-      await _productRepository.replaceAll(products);
+      await _productRepository.upsertAll(products);
 
       final localSettings = await _settingsRepository.load();
       final remoteSettings = await _apiService.pullSettings();

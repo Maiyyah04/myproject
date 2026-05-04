@@ -11,7 +11,8 @@ def seed_initial_data(apps, schema_editor):
         id="admin-001",
         defaults={
             "name": "Admin",
-            "pin": "1234",
+            "username": "admin",
+            "password": "admin123",
             "role": "admin",
             "is_active": True,
         },
@@ -19,8 +20,9 @@ def seed_initial_data(apps, schema_editor):
     PosUser.objects.update_or_create(
         id="cashier-001",
         defaults={
-            "name": "Cashier Amina",
-            "pin": "1111",
+            "name": "Cashier Saleh",
+            "username": "saleh",
+            "password": "saleh123",
             "role": "cashier",
             "is_active": True,
         },
@@ -33,7 +35,7 @@ def seed_initial_data(apps, schema_editor):
         "last_sync_at": "",
         "supermarket_name": "Lulu Supermarket",
         "supermarket_address": "Pwani Mchangani, Zanzibar",
-        "supermarket_phone": "+255 XXX XXX XXX",
+        "supermarket_phone": "+255 716 607 080",
         "supermarket_tin": "TIN: ADD-YOUR-TIN",
         "supermarket_vrn": "VRN: ADD-YOUR-VRN",
         "terminal_name": "Terminal 01",
@@ -104,7 +106,7 @@ def remove_initial_data(apps, schema_editor):
 
 class Migration(migrations.Migration):
     dependencies = [
-        ("core", "0001_initial"),
+        ("core", "0002_schema_changes"),
     ]
 
     operations = [

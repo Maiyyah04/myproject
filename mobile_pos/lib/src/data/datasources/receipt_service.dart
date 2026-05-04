@@ -5,6 +5,7 @@ import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/constants/app_constants.dart';
+import '../models/app_settings.dart';
 import '../models/sale.dart';
 
 class ReceiptService {
@@ -22,12 +23,12 @@ class ReceiptService {
     await _printer.connect(device);
   }
 
-  Future<void> printReceipt(Sale sale) async {
+  Future<void> printReceipt(Sale sale, AppSettings settings) async {
     final profile = await CapabilityProfile.load();
     final generator = Generator(PaperSize.mm58, profile);
     final bytes = <int>[];
     bytes.addAll(generator.text(
-      AppConstants.supermarketName,
+      settings.supermarketName,
       styles: const PosStyles(
         align: PosAlign.center,
         bold: true,
@@ -36,23 +37,23 @@ class ReceiptService {
       ),
     ));
     bytes.addAll(generator.text(
-      AppConstants.supermarketAddress,
+      settings.supermarketAddress,
       styles: const PosStyles(align: PosAlign.center),
     ));
     bytes.addAll(generator.text(
-      AppConstants.supermarketPhone,
+      settings.supermarketPhone,
       styles: const PosStyles(align: PosAlign.center),
     ));
     bytes.addAll(generator.text(
-      AppConstants.supermarketTin,
+      settings.supermarketTin,
       styles: const PosStyles(align: PosAlign.center),
     ));
     bytes.addAll(generator.text(
-      AppConstants.supermarketVrn,
+      settings.supermarketVrn,
       styles: const PosStyles(align: PosAlign.center),
     ));
     bytes.addAll(generator.text(
-      AppConstants.terminalName,
+      settings.terminalName,
       styles: const PosStyles(align: PosAlign.center),
     ));
     bytes.addAll(generator.text(
@@ -78,7 +79,7 @@ class ReceiptService {
     bytes.addAll(generator.text('Change: ${sale.changeGiven.toStringAsFixed(0)}'));
     bytes.addAll(generator.feed(1));
     bytes.addAll(generator.text(
-      AppConstants.supermarketSlogan,
+      settings.supermarketSlogan,
       styles: const PosStyles(align: PosAlign.center),
     ));
     bytes.addAll(generator.text(

@@ -3,13 +3,15 @@ import 'package:uuid/uuid.dart';
 
 import '../datasources/database_service.dart';
 import '../datasources/file_service.dart';
+import '../datasources/sync_api_service.dart';
 import '../models/product.dart';
 
 class ProductRepository {
-  ProductRepository(this._databaseService, this._fileService);
+  ProductRepository(this._databaseService, this._fileService, this._syncApiService);
 
   final DatabaseService _databaseService;
   final FileService _fileService;
+  final SyncApiService _syncApiService;
   final Uuid _uuid = const Uuid();
 
   Future<List<Product>> getProducts({String query = ''}) async {
@@ -49,6 +51,11 @@ class ProductRepository {
       product.toMap(),
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
+    try {
+      await _syncApiService.upsertProduct(product);
+    } catch (_) {
+      // Local save is the source of truth while offline.
+    }
   }
 
   Future<void> deleteProduct(String id) async {
@@ -62,6 +69,11 @@ class ProductRepository {
       where: 'id = ?',
       whereArgs: <Object?>[id],
     );
+    try {
+      await _syncApiService.deleteProduct(id);
+    } catch (_) {
+      // The change will remain local until a later sync.
+    }
   }
 
   Future<void> importCsv() async {
@@ -70,17 +82,28 @@ class ProductRepository {
     if (rows.isEmpty) {
       return;
     }
+    final importedProducts = <Product>[];
     final batch = db.batch();
     for (final row in rows) {
+      final id = row['id']?.toString().isNotEmpty == true ? row['id'] : _uuid.v4();
       final productRow = <String, dynamic>{...row};
-      productRow['id'] =
-          row['id']?.toString().isNotEmpty == true ? row['id'] : _uuid.v4();
+      productRow['id'] = id;
+      productRow['updated_at'] ??= DateTime.now().toIso8601String();
+      productRow['is_deleted'] ??= 0;
       batch.insert('products', productRow, conflictAlgorithm: ConflictAlgorithm.replace);
+      importedProducts.add(Product.fromMap(productRow));
     }
     await batch.commit(noResult: true);
+    for (final product in importedProducts) {
+      try {
+        await _syncApiService.upsertProduct(product);
+      } catch (_) {
+        // CSV import must still work offline.
+      }
+    }
   }
 
-  Future<void> replaceAll(List<Product> products) async {
+  Future<void> upsertAll(List<Product> products) async {
     final db = await _databaseService.database;
     final batch = db.batch();
     for (final product in products) {
@@ -91,5 +114,21 @@ class ProductRepository {
       );
     }
     await batch.commit(noResult: true);
+  }
+
+  Future<void> replaceAll(List<Product> products) async {
+    final db = await _databaseService.database;
+    await db.transaction((txn) async {
+      await txn.delete('products');
+      final batch = txn.batch();
+      for (final product in products) {
+        batch.insert(
+          'products',
+          product.toMap(),
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+      await batch.commit(noResult: true);
+    });
   }
 }

@@ -9,7 +9,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_http_methods
 
-from .models import AppSetting, PosUser, Product, Sale, SaleItem
+from .models import AppSetting, LoginActivity, PosUser, Product, Sale, SaleItem
 
 
 def _json_body(request: HttpRequest):
@@ -75,6 +75,13 @@ def _sale_to_dict(sale: Sale):
     }
 
 
+def _client_ip(request: HttpRequest) -> str:
+    forwarded = request.META.get("HTTP_X_FORWARDED_FOR", "")
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return request.META.get("REMOTE_ADDR", "")
+
+
 @require_GET
 def api_root(request: HttpRequest):
     return JsonResponse(
@@ -93,23 +100,56 @@ def api_root(request: HttpRequest):
 
 
 @csrf_exempt
-@require_http_methods(["POST"])
+@require_http_methods(["POST", "OPTIONS"])
 def login_view(request: HttpRequest):
+    if request.method == "OPTIONS":
+        return JsonResponse({}, status=204)
     payload = _json_body(request)
-    pin = str(payload.get("pin", "")).strip()
-    if not pin:
-        return JsonResponse({"detail": "PIN is required."}, status=400)
+    username = str(payload.get("username", "")).strip()
+    password = str(payload.get("password", "")).strip()
+    if not username or not password:
+        return JsonResponse({"detail": "Username and password are required."}, status=400)
+    ip_address = _client_ip(request)
+    user_agent = request.META.get("HTTP_USER_AGENT", "")
     try:
-        user = PosUser.objects.get(pin=pin, is_active=True)
+        user = PosUser.objects.get(username=username, is_active=True)
     except PosUser.DoesNotExist:
-        return JsonResponse({"detail": "Invalid PIN."}, status=401)
+        LoginActivity.objects.create(
+            username=username,
+            success=False,
+            ip_address=ip_address,
+            user_agent=user_agent,
+        )
+        return JsonResponse({"detail": "Invalid username or password."}, status=401)
+    if user.password != password:
+        LoginActivity.objects.create(
+            user=user,
+            username=username,
+            role=user.role,
+            success=False,
+            ip_address=ip_address,
+            user_agent=user_agent,
+        )
+        return JsonResponse({"detail": "Invalid username or password."}, status=401)
+    user.last_login_at = timezone.now()
+    user.save(update_fields=["last_login_at"])
+    LoginActivity.objects.create(
+        user=user,
+        username=username,
+        role=user.role,
+        success=True,
+        ip_address=ip_address,
+        user_agent=user_agent,
+    )
     return JsonResponse(
         {
             "id": user.id,
             "name": user.name,
-            "pin": user.pin,
+            "username": user.username,
+            "password": user.password,
             "role": user.role,
             "is_active": user.is_active,
+            "last_login_at": user.last_login_at.isoformat() if user.last_login_at else None,
         }
     )
 

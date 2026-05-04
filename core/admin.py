@@ -1,13 +1,13 @@
 from django.contrib import admin
 
-from .models import AppSetting, PosUser, Product, Sale, SaleItem
+from .models import AppSetting, LoginActivity, PosUser, Product, Sale, SaleItem
 
 
 @admin.register(PosUser)
 class PosUserAdmin(admin.ModelAdmin):
-    list_display = ("name", "role", "pin", "is_active", "updated_at")
+    list_display = ("name", "username", "role", "is_active", "last_login_at", "updated_at")
     list_filter = ("role", "is_active")
-    search_fields = ("name", "pin")
+    search_fields = ("name", "username")
 
 
 @admin.register(Product)
@@ -37,3 +37,10 @@ class SaleAdmin(admin.ModelAdmin):
 @admin.register(AppSetting)
 class AppSettingAdmin(admin.ModelAdmin):
     list_display = ("key", "value")
+
+
+@admin.register(LoginActivity)
+class LoginActivityAdmin(admin.ModelAdmin):
+    list_display = ("username", "role", "success", "ip_address", "logged_in_at")
+    list_filter = ("success", "role", "logged_in_at")
+    search_fields = ("username", "ip_address")

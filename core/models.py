@@ -17,15 +17,39 @@ class PosUser(TimeStampedModel):
 
     id = models.CharField(primary_key=True, max_length=64)
     name = models.CharField(max_length=120)
-    pin = models.CharField(max_length=12)
+    username = models.CharField(max_length=80, unique=True)
+    password = models.CharField(max_length=128)
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.CASHIER)
     is_active = models.BooleanField(default=True)
+    last_login_at = models.DateTimeField(blank=True, null=True)
 
     class Meta:
         ordering = ["name"]
 
     def __str__(self):
         return f"{self.name} ({self.role})"
+
+
+class LoginActivity(models.Model):
+    user = models.ForeignKey(
+        PosUser,
+        on_delete=models.SET_NULL,
+        related_name="login_activities",
+        blank=True,
+        null=True,
+    )
+    username = models.CharField(max_length=80)
+    role = models.CharField(max_length=20, blank=True, default="")
+    success = models.BooleanField(default=False)
+    ip_address = models.CharField(max_length=64, blank=True, default="")
+    user_agent = models.TextField(blank=True, default="")
+    logged_in_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-logged_in_at"]
+
+    def __str__(self):
+        return f"{self.username} - {'success' if self.success else 'failed'}"
 
 
 class Product(TimeStampedModel):

@@ -11,11 +11,15 @@ import '../models/sync_queue_item.dart';
 
 class DailySalesReport {
   const DailySalesReport({
+    required this.totalSubtotal,
+    required this.totalTax,
     required this.totalRevenue,
     required this.totalTransactions,
     required this.topProducts,
   });
 
+  final double totalSubtotal;
+  final double totalTax;
   final double totalRevenue;
   final int totalTransactions;
   final List<Map<String, Object?>> topProducts;
@@ -34,14 +38,26 @@ class SalesRepository {
       await txn.insert('sales', sale.toMap());
       for (final item in sale.items) {
         await txn.insert('sale_items', item.toMap());
-        await txn.rawUpdate(
-          'UPDATE products SET stock_quantity = stock_quantity - ?, updated_at = ? WHERE id = ?',
-          <Object?>[
-            item.quantity,
-            DateTime.now().toIso8601String(),
-            item.productId,
-          ],
+        
+        // Fetch current product to ensure we have the latest stock count
+        final productRows = await txn.query(
+          'products',
+          where: 'id = ?',
+          whereArgs: <Object?>[item.productId],
         );
+        
+        if (productRows.isNotEmpty) {
+          final currentStock = productRows.first['stock_quantity'] as int;
+          await txn.update(
+            'products',
+            <String, Object?>{
+              'stock_quantity': currentStock - item.quantity,
+              'updated_at': DateTime.now().toIso8601String(),
+            },
+            where: 'id = ?',
+            whereArgs: <Object?>[item.productId],
+          );
+        }
       }
       await txn.insert(
         'sync_queue',
@@ -102,7 +118,11 @@ class SalesRepository {
     final today = DateFormat('yyyy-MM-dd').format(DateTime.now());
     final summary = await db.rawQuery(
       '''
-      SELECT COUNT(*) AS total_transactions, COALESCE(SUM(total), 0) AS total_revenue
+      SELECT 
+        COUNT(*) AS total_transactions, 
+        COALESCE(SUM(subtotal), 0) AS total_subtotal,
+        COALESCE(SUM(tax), 0) AS total_tax,
+        COALESCE(SUM(total), 0) AS total_revenue
       FROM sales
       WHERE substr(created_at, 1, 10) = ?
       ''',
@@ -120,6 +140,8 @@ class SalesRepository {
       <Object?>[today],
     );
     return DailySalesReport(
+      totalSubtotal: (summary.first['total_subtotal'] as num? ?? 0).toDouble(),
+      totalTax: (summary.first['total_tax'] as num? ?? 0).toDouble(),
       totalRevenue: (summary.first['total_revenue'] as num? ?? 0).toDouble(),
       totalTransactions: (summary.first['total_transactions'] as num? ?? 0).toInt(),
       topProducts: topProducts,

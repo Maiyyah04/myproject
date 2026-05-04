@@ -28,7 +28,12 @@ class DatabaseService {
       final directory = await getApplicationDocumentsDirectory();
       path = p.join(directory.path, 'mobile_pos.db');
     }
-    _database = await openDatabase(path, version: 1, onCreate: _onCreate);
+    _database = await openDatabase(
+      path,
+      version: 2,
+      onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
+    );
     await _seedDefaults(_database!);
     return _database!;
   }
@@ -51,9 +56,11 @@ class DatabaseService {
       CREATE TABLE users(
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
-        pin TEXT NOT NULL,
+        username TEXT NOT NULL,
+        password TEXT NOT NULL,
         role TEXT NOT NULL,
-        is_active INTEGER NOT NULL DEFAULT 1
+        is_active INTEGER NOT NULL DEFAULT 1,
+        last_login_at TEXT
       )
     ''');
 
@@ -102,22 +109,52 @@ class DatabaseService {
     ''');
   }
 
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await db.execute('ALTER TABLE users ADD COLUMN username TEXT');
+      await db.execute('ALTER TABLE users ADD COLUMN password TEXT');
+      await db.execute('ALTER TABLE users ADD COLUMN last_login_at TEXT');
+      await db.update(
+        'users',
+        <String, Object?>{
+          'username': 'admin',
+          'password': 'admin123',
+        },
+        where: 'role = ?',
+        whereArgs: <Object?>['admin'],
+      );
+      await db.update(
+        'users',
+        <String, Object?>{
+          'username': 'saleh',
+          'password': 'saleh123',
+        },
+        where: 'role = ?',
+        whereArgs: <Object?>['cashier'],
+      );
+    }
+  }
+
   Future<void> _seedDefaults(Database db) async {
     final users = await db.query('users', limit: 1);
     if (users.isEmpty) {
       await db.insert('users', <String, Object?>{
         'id': 'admin-1',
         'name': 'Admin',
-        'pin': '1234',
+        'username': 'admin',
+        'password': 'admin123',
         'role': 'admin',
         'is_active': 1,
+        'last_login_at': '',
       });
       await db.insert('users', <String, Object?>{
         'id': 'cashier-1',
-        'name': 'Cashier Amina',
-        'pin': '1111',
+        'name': 'Cashier Saleh',
+        'username': 'saleh',
+        'password': 'saleh123',
         'role': 'cashier',
         'is_active': 1,
+        'last_login_at': '',
       });
     }
 
@@ -138,6 +175,34 @@ class DatabaseService {
       await db.insert('settings', <String, Object?>{
         'key': 'last_sync_at',
         'value': '',
+      });
+      await db.insert('settings', <String, Object?>{
+        'key': 'supermarket_name',
+        'value': AppConstants.supermarketName,
+      });
+      await db.insert('settings', <String, Object?>{
+        'key': 'supermarket_address',
+        'value': AppConstants.supermarketAddress,
+      });
+      await db.insert('settings', <String, Object?>{
+        'key': 'supermarket_phone',
+        'value': AppConstants.supermarketPhone,
+      });
+      await db.insert('settings', <String, Object?>{
+        'key': 'supermarket_tin',
+        'value': AppConstants.supermarketTin,
+      });
+      await db.insert('settings', <String, Object?>{
+        'key': 'supermarket_vrn',
+        'value': AppConstants.supermarketVrn,
+      });
+      await db.insert('settings', <String, Object?>{
+        'key': 'terminal_name',
+        'value': AppConstants.terminalName,
+      });
+      await db.insert('settings', <String, Object?>{
+        'key': 'supermarket_slogan',
+        'value': AppConstants.supermarketSlogan,
       });
     }
 

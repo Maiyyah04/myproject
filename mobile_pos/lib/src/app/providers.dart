@@ -32,6 +32,7 @@ final productRepositoryProvider = Provider<ProductRepository>((ref) {
   return ProductRepository(
     ref.watch(databaseServiceProvider),
     ref.watch(fileServiceProvider),
+    ref.watch(syncApiServiceProvider),
   );
 });
 
@@ -43,7 +44,10 @@ final salesRepositoryProvider = Provider<SalesRepository>((ref) {
 });
 
 final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
-  return SettingsRepository(ref.watch(databaseServiceProvider));
+  return SettingsRepository(
+    ref.watch(databaseServiceProvider),
+    ref.watch(syncApiServiceProvider),
+  );
 });
 
 final authControllerProvider = StateNotifierProvider<AuthController, AuthState>((ref) {
@@ -70,4 +74,8 @@ final syncControllerProvider = StateNotifierProvider<SyncController, SyncState>(
     ref.watch(settingsRepositoryProvider),
     ref.watch(syncApiServiceProvider),
   );
+});
+
+final reportControllerProvider = FutureProvider.autoDispose<DailySalesReport>((ref) async {
+  return ref.watch(salesRepositoryProvider).loadTodayReport();
 });

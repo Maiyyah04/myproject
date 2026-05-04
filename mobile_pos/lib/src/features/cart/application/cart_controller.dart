@@ -69,6 +69,12 @@ class CartController extends StateNotifier<CartState> {
 
   void addProduct(Product product) {
     final existing = state.items.firstWhereOrNull((item) => item.product.id == product.id);
+    final currentQty = existing?.quantity ?? 0;
+
+    if (currentQty + 1 > product.stockQuantity) {
+      return;
+    }
+
     if (existing == null) {
       state = state.copyWith(
         items: <CartLine>[...state.items, CartLine(product: product, quantity: 1)],
@@ -83,6 +89,12 @@ class CartController extends StateNotifier<CartState> {
       removeItem(productId);
       return;
     }
+
+    final item = state.items.firstWhereOrNull((i) => i.product.id == productId);
+    if (item != null && quantity > item.product.stockQuantity) {
+      return;
+    }
+
     state = state.copyWith(
       items: state.items
           .map((item) => item.product.id == productId ? item.copyWith(quantity: quantity) : item)
@@ -110,8 +122,8 @@ class CartController extends StateNotifier<CartState> {
     }
     final AppSettings settings = await _settingsRepository.load();
     final subtotal = state.subtotal();
-    final tax = calculateTax(settings.taxRate);
-    final totalAmount = subtotal + tax;
+    const tax = 0.0; // Tax is no longer charged to the customer
+    final totalAmount = subtotal;
     if (state.cashReceived < totalAmount) {
       return null;
     }
@@ -144,7 +156,7 @@ class CartController extends StateNotifier<CartState> {
     await _salesRepository.saveSale(sale);
     if (printReceipt) {
       try {
-        await _receiptService.printReceipt(sale);
+        await _receiptService.printReceipt(sale, settings);
       } catch (_) {
         // A printer error should not prevent the sale from being completed.
       }
