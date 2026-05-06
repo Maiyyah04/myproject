@@ -1,10 +1,12 @@
 import 'dart:convert';
-import 'dart:io';
-
+import 'package:flutter/foundation.dart';
 import 'package:csv/csv.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
+
+// This is the magic line that picks the right file based on where the app is running
+import 'file_helper_mobile.dart' if (dart.library.html) 'file_helper_web.dart' as helper;
 
 class FileService {
   Future<List<Map<String, dynamic>>> pickCsvProducts() async {
@@ -12,12 +14,22 @@ class FileService {
       type: FileType.custom,
       allowedExtensions: <String>['csv'],
     );
-    if (result == null || result.files.single.path == null) {
+    if (result == null) {
       return <Map<String, dynamic>>[];
     }
 
-    final file = File(result.files.single.path!);
-    final rows = const CsvToListConverter().convert(await file.readAsString());
+    final String csvString;
+    if (kIsWeb) {
+      final bytes = result.files.single.bytes;
+      if (bytes == null) return <Map<String, dynamic>>[];
+      csvString = utf8.decode(bytes);
+    } else {
+      final path = result.files.single.path;
+      if (path == null) return <Map<String, dynamic>>[];
+      csvString = await helper.readFileMobile(path);
+    }
+
+    final rows = const CsvToListConverter().convert(csvString);
     if (rows.length <= 1) {
       return <Map<String, dynamic>>[];
     }
@@ -39,9 +51,6 @@ class FileService {
   }
 
   Future<String> exportBackup(Database database) async {
-    final directory = await getApplicationDocumentsDirectory();
-    final path =
-        '${directory.path}/pos_backup_${DateTime.now().millisecondsSinceEpoch}.json';
     final payload = <String, dynamic>{
       'products': await database.query('products'),
       'users': await database.query('users'),
@@ -50,9 +59,17 @@ class FileService {
       'settings': await database.query('settings'),
       'sync_queue': await database.query('sync_queue'),
     };
-    final file = File(path);
-    await file.writeAsString(jsonEncode(payload));
-    return path;
+    final jsonString = jsonEncode(payload);
+
+    if (kIsWeb) {
+      helper.downloadFileWeb(jsonString, 'pos_backup_${DateTime.now().millisecondsSinceEpoch}.json');
+      return 'Downloads folder (Browser)';
+    } else {
+      final directory = await getApplicationDocumentsDirectory();
+      final path = '${directory.path}/pos_backup_${DateTime.now().millisecondsSinceEpoch}.json';
+      await helper.writeFileMobile(path, jsonString);
+      return path;
+    }
   }
 
   Future<Map<String, dynamic>?> pickBackup() async {
@@ -60,12 +77,20 @@ class FileService {
       type: FileType.custom,
       allowedExtensions: <String>['json'],
     );
-    if (result == null || result.files.single.path == null) {
+    if (result == null) {
       return null;
     }
 
-    final file = File(result.files.single.path!);
-    final raw = await file.readAsString();
+    final String raw;
+    if (kIsWeb) {
+      final bytes = result.files.single.bytes;
+      if (bytes == null) return null;
+      raw = utf8.decode(bytes);
+    } else {
+      final path = result.files.single.path;
+      if (path == null) return null;
+      raw = await helper.readFileMobile(path);
+    }
     return jsonDecode(raw) as Map<String, dynamic>;
   }
 }

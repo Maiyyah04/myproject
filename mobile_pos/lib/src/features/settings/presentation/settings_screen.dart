@@ -24,13 +24,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final syncState = ref.watch(syncControllerProvider);
-    return FutureBuilder(
-      future: ref.watch(settingsRepositoryProvider).load(),
-      builder: (context, snapshot) {
-        if (!snapshot.hasData) {
+        final settingsAsync = ref.watch(settingsControllerProvider);
+        if (settingsAsync is AsyncLoading) {
           return const Center(child: CircularProgressIndicator());
         }
-        final settings = snapshot.data!;
+        if (settingsAsync is AsyncError) {
+          return Center(child: Text('Error: ${settingsAsync.error}'));
+        }
+        final settings = settingsAsync.value!;
         _taxController.text = settings.taxRate.toString();
         return ListView(
           children: <Widget>[
@@ -52,18 +53,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       title: const Text('Dark mode'),
                       value: settings.darkMode,
                       onChanged: (value) async {
-                        await ref.read(settingsRepositoryProvider).save(
+                        await ref.read(settingsControllerProvider.notifier).updateSettings(
                               settings.copyWith(darkMode: value),
                             );
-                        if (mounted) {
-                          setState(() {});
-                        }
                       },
                     ),
                     const SizedBox(height: 12),
                     ElevatedButton(
                       onPressed: () async {
-                        await ref.read(settingsRepositoryProvider).save(
+                        await ref.read(settingsControllerProvider.notifier).updateSettings(
                               settings.copyWith(
                                 taxRate: double.tryParse(_taxController.text) ?? settings.taxRate,
                               ),
@@ -120,12 +118,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               (item) => item.name == value,
                             );
                             await ref.read(receiptServiceProvider).connect(device);
-                            await ref.read(settingsRepositoryProvider).save(
+                            await ref.read(settingsControllerProvider.notifier).updateSettings(
                                   settings.copyWith(bluetoothPrinterName: value),
                                 );
-                            if (mounted) {
-                              setState(() {});
-                            }
                           },
                           decoration: const InputDecoration(labelText: 'Bluetooth printer'),
                         );
@@ -171,7 +166,5 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ],
         );
-      },
-    );
   }
 }

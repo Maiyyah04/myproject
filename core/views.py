@@ -2,7 +2,9 @@ import json
 from datetime import datetime, time
 from decimal import Decimal
 
+from django.contrib.auth.hashers import check_password
 from django.db import transaction
+
 from django.db.models import F, Q, Sum
 from django.http import HttpRequest, JsonResponse
 from django.utils import timezone
@@ -121,7 +123,7 @@ def login_view(request: HttpRequest):
             user_agent=user_agent,
         )
         return JsonResponse({"detail": "Invalid username or password."}, status=401)
-    if user.password != password:
+    if not check_password(password, user.password):
         LoginActivity.objects.create(
             user=user,
             username=username,

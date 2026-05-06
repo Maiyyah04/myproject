@@ -10,6 +10,8 @@ import '../../../data/models/app_user.dart';
 import '../../../data/models/product.dart';
 import '../../../data/models/sale.dart';
 import '../../../data/models/sale_item.dart';
+import '../../settings/presentation/settings_screen.dart';
+import '../../../data/datasources/file_helper_mobile.dart' if (dart.library.html) '../../../data/datasources/file_helper_web.dart' as helper;
 import '../application/cart_controller.dart';
 import 'barcode_scanner_dialog.dart';
 
@@ -32,7 +34,7 @@ class _PosScreenState extends ConsumerState<PosScreen> {
   final FocusNode _cashFocusNode = FocusNode();
 
   String _selectedCategory = 'All';
-  bool _printAutomatically = false;
+  bool _printAutomatically = true;
 
   @override
   void dispose() {
@@ -542,8 +544,9 @@ class _PosScreenState extends ConsumerState<PosScreen> {
       context: context,
       builder: (context) {
         return Dialog(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 900, maxHeight: 800),
+          child: Container(
+            width: 450, // Fixed width for stability on Web
+            constraints: const BoxConstraints(maxHeight: 800),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -578,20 +581,10 @@ class _PosScreenState extends ConsumerState<PosScreen> {
                       const SizedBox(width: 12),
                       ElevatedButton.icon(
                         onPressed: () {
-                          // On Web, this triggers the browser print dialog
-                          // In a production app, we would use a PDF package for better formatting
-                          WidgetsBinding.instance.addPostFrameCallback((_) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Opening print dialog...'))
-                            );
-                          });
-                          // This is a simple trick to trigger browser print
-                          try {
-                            // Using a safe dynamic call to avoid compilation errors on non-web
-                            (null as dynamic).print(); 
-                          } catch (_) {
-                            // On non-web, this will fail but the mobile printer logic handles it elsewhere
-                          }
+                          helper.printDocument();
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Opening print dialog...'), duration: Duration(seconds: 1))
+                          );
                         },
                         icon: const Icon(Icons.print),
                         label: const Text('Print Receipt'),
@@ -660,7 +653,13 @@ class _ProductTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 4),
-              Text('Stock ${product.stockQuantity}', style: const TextStyle(color: Colors.black54)),
+              Text(
+                'Stock ${product.stockQuantity}',
+                style: TextStyle(
+                  color: product.stockQuantity < 10 ? Colors.red : Colors.black54,
+                  fontWeight: product.stockQuantity < 10 ? FontWeight.bold : FontWeight.normal,
+                ),
+              ),
             ],
           ),
         ),

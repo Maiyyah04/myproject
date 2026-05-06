@@ -7,10 +7,12 @@ import '../data/datasources/sync_api_service.dart';
 import '../data/repositories/auth_repository.dart';
 import '../data/repositories/product_repository.dart';
 import '../data/repositories/sales_repository.dart';
+import '../data/models/app_settings.dart';
 import '../data/repositories/settings_repository.dart';
 import '../features/auth/application/auth_controller.dart';
 import '../features/cart/application/cart_controller.dart';
 import '../features/products/application/products_controller.dart';
+import '../features/settings/application/settings_controller.dart';
 import '../features/sync/application/sync_controller.dart';
 
 final databaseServiceProvider = Provider<DatabaseService>((ref) {
@@ -48,6 +50,11 @@ final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
     ref.watch(databaseServiceProvider),
     ref.watch(syncApiServiceProvider),
   );
+});
+
+final settingsControllerProvider =
+    StateNotifierProvider<SettingsController, AsyncValue<AppSettings>>((ref) {
+  return SettingsController(ref.watch(settingsRepositoryProvider));
 });
 
 final authControllerProvider = StateNotifierProvider<AuthController, AuthState>((ref) {

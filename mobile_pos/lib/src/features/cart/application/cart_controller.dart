@@ -116,7 +116,7 @@ class CartController extends StateNotifier<CartState> {
   double total(double taxRate) => state.subtotal() + calculateTax(taxRate);
   double change(double taxRate) => state.cashReceived - total(taxRate);
 
-  Future<Sale?> checkout(AppUser cashier, {bool printReceipt = false}) async {
+  Future<Sale?> checkout(AppUser cashier, {bool printReceipt = true}) async {
     if (state.items.isEmpty) {
       return null;
     }

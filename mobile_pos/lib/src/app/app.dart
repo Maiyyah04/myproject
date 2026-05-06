@@ -17,11 +17,14 @@ class PosApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authControllerProvider);
+    final settings = ref.watch(settingsControllerProvider).valueOrNull;
+
     return MaterialApp(
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
       theme: buildLightTheme(),
       darkTheme: buildDarkTheme(),
+      themeMode: settings?.darkMode == true ? ThemeMode.dark : ThemeMode.light,
       home: auth.isAuthenticated
           ? DashboardScreen(user: auth.user!)
           : const LoginScreen(),
